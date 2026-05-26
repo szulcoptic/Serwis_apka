@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1117">
+<title>Serwis</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{--bg:#0d1117;--surf:#161b22;--surf2:#1c2128;--brd:#30363d;--brd2:#21262d;--acc:#0066ff;--acc2:#00d4aa;--txt:#e6edf3;--mut:#7d8590;--danger:#f85149;--warn:#d29922;--ok:#3fb950;--r:10px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px}
+#app{display:flex;flex-direction:column;height:100dvh}
+header{background:var(--surf);border-bottom:1px solid var(--brd);padding:12px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0;min-height:52px}
+.hdr-back{background:none;border:none;color:var(--acc);font-size:22px;padding:0 6px 0 0;cursor:pointer;line-height:1}
+.hdr-text{flex:1;min-width:0}
+.hdr-title{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-sub{font-size:12px;color:var(--mut);margin-top:1px}
+#screens{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.screen{display:none;padding:16px;padding-bottom:32px}
+.screen.active{display:block}
+.sec{font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--mut);text-transform:uppercase;margin:20px 0 10px}
+.sec:first-child{margin-top:0}
+.card{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+label{display:block;font-size:12px;font-weight:500;color:var(--mut);margin-bottom:5px}
+.req{color:var(--acc)}
+input[type=text],input[type=date],textarea{width:100%;background:var(--bg);border:1px solid var(--brd);border-radius:7px;color:var(--txt);font-family:inherit;font-size:15px;padding:11px 12px;outline:none;transition:border-color .15s;-webkit-appearance:none;appearance:none}
+input:focus,textarea:focus{border-color:var(--acc)}
+input[type=date]{color-scheme:dark}
+input[readonly]{color:var(--mut);background:var(--surf2)}
+textarea{resize:none;min-height:68px;line-height:1.5}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acw{position:relative}
+.acd{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--surf);border:1px solid var(--acc);border-radius:8px;z-index:200;max-height:200px;overflow-y:auto;display:none}
+.acd.open{display:block}
+.aci{padding:11px 12px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--brd2)}
+.aci:last-child{border-bottom:none}
+.aci:active{background:var(--surf2)}
+.aci.new{color:var(--acc2)}
+.btn{display:flex;align-items:center;justify-content:center;gap:7px;padding:13px 18px;border:none;border-radius:var(--r);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s;-webkit-user-select:none;user-select:none;width:100%}
+.btn:active{opacity:.75;transform:scale(.98)}
+.btn-p{background:var(--acc);color:#fff;margin-top:4px}
+.btn-s{background:var(--ok);color:#000}
+.btn-o{background:transparent;border:1px solid var(--brd);color:var(--txt)}
+.btn-d{background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.3);color:var(--danger)}
+.btn-w{background:rgba(210,153,34,.1);border:1px solid rgba(210,153,34,.3);color:var(--warn)}
+.btn-sm{padding:8px 14px;font-size:13px;width:auto}
+.btn-g{background:rgba(0,102,255,.08);border:1px solid rgba(0,102,255,.25);color:var(--acc);font-size:13px;padding:9px 14px;flex:1}
+.row-btns{display:flex;gap:8px;margin-top:4px}
+.uwaga-blok{background:var(--surf2);border:1px solid var(--brd2);border-radius:8px;padding:11px;margin-bottom:8px}
+.uwaga-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.uwaga-nr{font-size:11px;color:var(--mut);font-weight:600}
+.uwaga-del{background:none;border:none;color:var(--mut);font-size:20px;cursor:pointer;padding:0 2px;line-height:1}
+.uwaga-del:active{color:var(--danger)}
+.uwaga-ta{width:100%;background:var(--bg);border:1px solid var(--brd);border-radius:7px;color:var(--txt);font-family:inherit;font-size:15px;padding:10px 12px;outline:none;resize:none;min-height:68px;line-height:1.5;transition:border-color .15s}
+.uwaga-ta:focus{border-color:var(--acc)}
+.waz-wrap{display:flex;gap:6px;margin-top:8px}
+.waz{flex:1;padding:8px 4px;border:1px solid var(--brd);border-radius:7px;background:transparent;cursor:pointer;font-size:12px;font-weight:600;color:var(--mut);font-family:inherit;transition:all .15s;-webkit-user-select:none;user-select:none}
+.waz:active{transform:scale(.97)}
+.w1{background:rgba(63,185,80,.15);border-color:var(--ok);color:var(--ok)}
+.w2{background:rgba(210,153,34,.15);border-color:var(--warn);color:var(--warn)}
+.w3{background:rgba(248,81,73,.15);border-color:var(--danger);color:var(--danger)}
+.btn-add-uwaga{width:100%;padding:10px;border:1px dashed rgba(0,212,170,.4);border-radius:8px;background:rgba(0,212,170,.05);color:var(--acc2);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:2px}
+.btn-add-uwaga:active{opacity:.7}
+input[type=file]{display:none}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.thumb{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--surf2);border:1px solid var(--brd)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.tdel{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.7);color:#fff;border:none;border-radius:50%;width:22px;height:22px;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pcnt{font-size:11px;color:var(--acc2);margin-top:5px}
+/* form edit mode banner */
+.edit-banner{background:rgba(210,153,34,.1);border:1px solid rgba(210,153,34,.3);border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:var(--warn);font-weight:600}
+/* zlecenie list */
+.zi{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.zh{display:flex;align-items:center;gap:10px}
+.zb{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.zo{background:rgba(0,102,255,.15);color:var(--acc);border:1px solid rgba(0,102,255,.3)}
+.zc{background:rgba(127,133,144,.15);color:var(--mut);border:1px solid rgba(127,133,144,.3)}
+.zn{font-weight:600;font-size:16px;flex:1;cursor:pointer}
+.zm{font-size:12px;color:var(--mut);margin-top:4px}
+.zbtn-row{display:flex;gap:6px;margin-top:10px}
+/* wizyty */
+.wi{background:var(--bg);border:1px solid var(--brd2);border-radius:8px;margin-bottom:8px;overflow:hidden}
+.wh{display:flex;align-items:center;gap:8px;padding:11px 12px}
+.wh-click{flex:1;cursor:pointer}
+.wb{padding:0 12px 12px;display:none}
+.wb.open{display:block}
+.wt{font-weight:600;font-size:14px}
+.wm{font-size:11px;color:var(--mut);margin-top:2px}
+/* urządzenia w wizycie */
+.um{background:var(--surf2);border-radius:6px;padding:8px 10px;margin-top:6px;font-size:13px}
+.um-row{display:flex;align-items:center;gap:6px}
+.un{font-size:11px;color:var(--acc);font-weight:700;font-family:monospace}
+.uz{font-size:11px;color:var(--acc2)}
+.um-actions{display:flex;gap:6px;margin-top:8px}
+.um-btn{flex:1;padding:7px 8px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;border:1px solid var(--brd2);background:transparent;color:var(--mut)}
+.um-btn-edit{color:var(--acc);border-color:rgba(0,102,255,.3);background:rgba(0,102,255,.07)}
+.um-btn-del{color:var(--danger);border-color:rgba(248,81,73,.3);background:rgba(248,81,73,.07)}
+.um-btn:active{opacity:.7}
+.wd{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block;margin-right:3px}
+.wd1{background:var(--ok)}.wd2{background:var(--warn)}.wd3{background:var(--danger)}
+/* ikona kosza inline */
+.del-icon{background:none;border:none;color:var(--danger);font-size:16px;cursor:pointer;padding:4px;line-height:1;opacity:.7}
+.del-icon:active{opacity:1}
+/* sync */
+.sync-card{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r);padding:14px;margin-bottom:16px}
+.sync-t{font-size:13px;font-weight:600;color:var(--acc2);margin-bottom:6px}
+.sync-i{font-size:12px;color:var(--mut);margin-bottom:10px;line-height:1.6}
+.sync-btns{display:flex;gap:8px}
+.empty{text-align:center;padding:40px 20px;color:var(--mut)}
+.ei{font-size:36px;margin-bottom:10px}
+.et{font-size:14px;line-height:1.6}
+#prog{position:fixed;inset:0;background:rgba(13,17,23,.85);z-index:500;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#prog.show{display:flex}
+.pb{width:200px;height:4px;background:var(--brd);border-radius:4px;overflow:hidden}
+.pf{height:100%;background:var(--acc);border-radius:4px;transition:width .2s}
+#pm{font-size:13px;color:var(--mut)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surf);border:1px solid var(--brd);color:var(--txt);padding:10px 18px;border-radius:30px;font-size:13px;font-weight:500;transition:transform .25s;z-index:999;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#toast.ok{border-color:var(--ok);color:var(--ok)}
+#toast.err{border-color:var(--danger);color:var(--danger)}
+#toast.info{border-color:var(--acc2);color:var(--acc2)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="hdr-back" id="btn-back" onclick="navBack()" style="display:none">‹</button>
+    <div class="hdr-text">
+      <div class="hdr-title" id="hdr-title">Zlecenia</div>
+      <div class="hdr-sub" id="hdr-sub" style="display:none"></div>
+    </div>
+  </header>
+  <div id="screens">
+
+    <!-- ══ MAIN ══ -->
+    <div class="screen active" id="s-main">
+      <div class="sync-card">
+        <div class="sync-t">🔄 Synchronizacja bazy</div>
+        <div class="sync-i">Eksportuj bazę i wyślij drugiemu serwisantowi. Import łączy dane — duplikaty są pomijane.</div>
+        <div class="sync-btns">
+          <button class="btn btn-o btn-sm" onclick="eksportBaze()" style="flex:1">⬇ Eksportuj bazę</button>
+          <button class="btn btn-o btn-sm" onclick="document.getElementById('inp-imp').click()" style="flex:1">⬆ Importuj bazę</button>
+        </div>
+        <input type="file" id="inp-imp" accept=".json" onchange="importBaze(this)">
+      </div>
+      <div id="main-list"></div>
+      <button class="btn btn-p" onclick="noweZlecenie()">+ Nowe zlecenie</button>
+    </div>
+
+    <!-- ══ ZLECENIE ══ -->
+    <div class="screen" id="s-zlec">
+      <div id="zlec-wizyty"></div>
+      <div id="zlec-btns" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div>
+    </div>
+
+    <!-- ══ KLIENT ══ -->
+    <div class="screen" id="s-klient">
+      <div class="sec">Klient</div>
+      <div class="card">
+        <div class="field">
+          <label>Nazwa skrócona <span class="req">*</span></label>
+          <div class="acw">
+            <input type="text" id="inp-kl" placeholder="np. MOŃKI" autocomplete="off"
+              style="text-transform:uppercase"
+              oninput="acSearch('kl')"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();selectKlient()}">
+            <div class="acd" id="ac-kl"></div>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-p" onclick="selectKlient()">Dalej →</button>
+    </div>
+
+    <!-- ══ ADRES ══ -->
+    <div class="screen" id="s-adres">
+      <div class="sec">Adres wizyty</div>
+      <div class="card">
+        <div class="field">
+          <label>Miasto <span class="req">*</span></label>
+          <div class="acw">
+            <input type="text" id="inp-mia" placeholder="np. Dziękonie" autocomplete="off"
+              oninput="acSearch('adr')"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();selectAdres()}">
+            <div class="acd" id="ac-adr"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Nazwa skrócona adresu <span class="req">*</span></label>
+          <input type="text" id="inp-askr" placeholder="np. Ubojnia Dziękonie" autocomplete="off">
+        </div>
+      </div>
+      <button class="btn btn-p" onclick="selectAdres()">Dalej →</button>
+    </div>
+
+    <!-- ══ FORMULARZ ══ -->
+    <div class="screen" id="s-form">
+      <div id="edit-banner" class="edit-banner" style="display:none">✏️ Tryb edycji — nadpisujesz istniejący przegląd</div>
+      <div class="sec">Urządzenie</div>
+      <div class="card">
+        <div class="row2">
+          <div class="field"><label>Nr fabryczny</label><input type="text" id="f-fab" placeholder="M218955" autocomplete="off"></div>
+          <div class="field"><label>Nr dodatkowy</label><input type="text" id="f-dod" placeholder="opcjonalny" autocomplete="off"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Data wizyty</label><input type="text" id="f-dwiz" readonly></div>
+          <div class="field"><label>Data przeglądu <span class="req">*</span></label><input type="date" id="f-dprz"></div>
+        </div>
+      </div>
+      <div class="sec">Czynności i części</div>
+      <div class="card">
+        <div class="field"><label>Czynności dodatkowe</label><textarea id="f-czyn" placeholder="np. Wymiana okularu, regulacja ostrości…"></textarea></div>
+        <div class="field"><label>Wymienione części</label><input type="text" id="f-cz" placeholder="np. okular, uszczelka" autocomplete="off"></div>
+      </div>
+      <div class="sec">Uwagi serwisowe</div>
+      <div class="card">
+        <div class="field"><textarea id="f-us" placeholder="Uwagi wewnętrzne dla serwisu…"></textarea></div>
+      </div>
+      <div class="sec">Uwagi dla klienta</div>
+      <div class="card">
+        <div id="uwagi-lista"></div>
+        <button class="btn-add-uwaga" onclick="dodajUwage()">+ Dodaj uwagę</button>
+      </div>
+      <div class="sec">Zdjęcia</div>
+      <div class="card">
+        <div class="row-btns">
+          <button class="btn btn-g" onclick="document.getElementById('inp-cam').click()">📷 Aparat</button>
+          <button class="btn btn-g" onclick="document.getElementById('inp-gal').click()">🖼 Galeria</button>
+        </div>
+        <input type="file" id="inp-cam" accept="image/*" capture="environment" onchange="addPhotos(this)">
+        <input type="file" id="inp-gal" accept="image/*" multiple onchange="addPhotos(this)">
+        <div class="pgrid" id="pgrid"></div>
+        <div class="pcnt" id="pcnt"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+        <button class="btn btn-o" id="btn-zapisz-urz" onclick="zapiszUrz()">✓ Zapisz urządzenie</button>
+        <button class="btn btn-p" id="btn-zak-wiz" onclick="zakWizyte()">Zakończ wizytę →</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+<div id="prog"><div id="pm">Pracuję…</div><div class="pb"><div class="pf" id="pf" style="width:0%"></div></div></div>
+<div id="toast"></div>
+
+<script>
+// ══ DB ══
+let db;
+const STORES=['klienci','adresy','urzadzenia','zlecenia','wizyty','przeglady','zdjecia'];
+function openDB(){
+  return new Promise((res,rej)=>{
+    const req=indexedDB.open('serwis2',1);
+    req.onupgradeneeded=e=>{const d=e.target.result;STORES.forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id',autoIncrement:true});});};
+    req.onsuccess=e=>{db=e.target.result;res(db);};
+    req.onerror=e=>rej(e.target.error);
+  });
+}
+const txs=(s,m)=>db.transaction(s,m).objectStore(s);
+function dbGetAll(s){return new Promise((r,j)=>{const q=txs(s,'readonly').getAll();q.onsuccess=()=>r(q.result);q.onerror=e=>j(e.target.error);})}
+function dbGet(s,id){return new Promise((r,j)=>{const q=txs(s,'readonly').get(id);q.onsuccess=()=>r(q.result);q.onerror=e=>j(e.target.error);})}
+function dbAdd(s,o){return new Promise((r,j)=>{const q=txs(s,'readwrite').add(o);q.onsuccess=()=>r(q.result);q.onerror=e=>j(e.target.error);})}
+function dbPut(s,o){return new Promise((r,j)=>{const q=txs(s,'readwrite').put(o);q.onsuccess=()=>r(q.result);q.onerror=e=>j(e.target.error);})}
+function dbDel(s,id){return new Promise((r,j)=>{const q=txs(s,'readwrite').delete(id);q.onsuccess=()=>r();q.onerror=e=>j(e.target.error);})}
+
+// ══ STATE ══
+const S={zlecId:null,klId:null,klName:'',wizId:null,adrId:null,adrName:'',photos:[],uwagiK:[],editPrzId:null};
+const navStack=[];
+
+// ══ UWAGI KLIENTA ══
+function syncTeksty(){document.querySelectorAll('.uwaga-ta').forEach((el,i)=>{if(S.uwagiK[i])S.uwagiK[i].tekst=el.value;});}
+function dodajUwage(){syncTeksty();S.uwagiK.push({tekst:'',waznosc:0});renderUwagi();setTimeout(()=>{const a=document.querySelectorAll('.uwaga-ta');if(a.length)a[a.length-1].focus();},60);}
+function usunUwage(i){syncTeksty();S.uwagiK.splice(i,1);renderUwagi();}
+function setWaz(i,w){syncTeksty();S.uwagiK[i].waznosc=S.uwagiK[i].waznosc===w?0:w;renderUwagi();}
+function renderUwagi(){
+  const el=document.getElementById('uwagi-lista');
+  if(!S.uwagiK.length){el.innerHTML='';return;}
+  el.innerHTML=S.uwagiK.map((u,i)=>{
+    const w=u.waznosc;
+    return `<div class="uwaga-blok">
+      <div class="uwaga-hdr"><span class="uwaga-nr">Uwaga ${i+1}</span><button class="uwaga-del" onclick="usunUwage(${i})">×</button></div>
+      <textarea class="uwaga-ta" placeholder="Treść uwagi dla klienta…" oninput="S.uwagiK[${i}].tekst=this.value">${esc(u.tekst)}</textarea>
+      <div class="waz-wrap">
+        <button class="waz${w===1?' w1':''}" onclick="setWaz(${i},1)">★ niska</button>
+        <button class="waz${w===2?' w2':''}" onclick="setWaz(${i},2)">★★ średnia</button>
+        <button class="waz${w===3?' w3':''}" onclick="setWaz(${i},3)">★★★ pilne</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══ NAVIGATION ══
+function showScreen(id,opts={}){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('screens').scrollTop=0;
+  document.getElementById('btn-back').style.display=opts.back?'':'none';
+  document.getElementById('hdr-title').textContent=opts.title||'Zlecenia';
+  const sub=document.getElementById('hdr-sub');
+  if(opts.sub){sub.style.display='';sub.textContent=opts.sub;}else sub.style.display='none';
+}
+function navBack(){if(navStack.length)navStack.pop()();}
+
+// ══ MAIN ══
+async function renderMain(){
+  navStack.length=0;
+  showScreen('s-main',{title:'Zlecenia'});
+  const all=await dbGetAll('zlecenia');
+  const wAll=await dbGetAll('wizyty');
+  const open=all.filter(z=>z.status==='open').sort((a,b)=>b.id-a.id);
+  const closed=all.filter(z=>z.status==='closed').sort((a,b)=>b.id-a.id);
+  const el=document.getElementById('main-list');
+  if(!all.length){el.innerHTML=`<div class="empty"><div class="ei">📋</div><div class="et">Brak zleceń.<br>Utwórz pierwsze zlecenie.</div></div>`;return;}
+  let h='';
+  if(open.length){h+=`<div class="sec">Otwarte</div>`;open.forEach(z=>h+=zCard(z,wAll.filter(w=>w.id_zlecenia===z.id)));}
+  if(closed.length){h+=`<div class="sec">Zamknięte</div>`;closed.forEach(z=>h+=zCard(z,wAll.filter(w=>w.id_zlecenia===z.id)));}
+  el.innerHTML=h;
+}
+function zCard(z,ws){
+  const b=z.status==='open'?`<span class="zb zo">otwarte</span>`:`<span class="zb zc">zamknięte</span>`;
+  const last=ws[ws.length-1];
+  const m=ws.length?`${ws.length} wizyt · ${last?.data_wizyty||'—'}`:'Brak wizyt';
+  return `<div class="zi">
+    <div class="zh">${b}<div class="zn" onclick="openZlecenie(${z.id})">${esc(z.klient_nazwa)}</div><span style="font-size:20px;color:var(--mut);cursor:pointer" onclick="openZlecenie(${z.id})">›</span>
+      <button class="del-icon" onclick="deleteZlecenie(${z.id},'${escA(z.klient_nazwa)}')" title="Usuń zlecenie">🗑</button>
+    </div>
+    <div class="zm">${m}</div>
+  </div>`;
+}
+
+// ══ AUTOCOMPLETE ══
+let _acCache={};
+async function acSearch(type){
+  const inp=document.getElementById(type==='kl'?'inp-kl':'inp-mia');
+  const drop=document.getElementById('ac-'+type);
+  const q=inp.value.trim();
+  let html='';
+  if(type==='kl'){
+    const kl=await dbGetAll('klienci');
+    const qU=q.toUpperCase();
+    const m=kl.filter(k=>k.nazwa_skrocona.includes(qU));
+    _acCache.kl=m;
+    html=m.slice(0,6).map(k=>`<div class="aci" onclick="acPickKl(${k.id},'${escA(k.nazwa_skrocona)}')">${esc(k.nazwa_skrocona)}</div>`).join('');
+    if(q&&!m.some(k=>k.nazwa_skrocona===qU))html+=`<div class="aci new" onclick="acNewKl()">+ Dodaj <strong>${esc(qU)}</strong></div>`;
+  }else{
+    const adr=await dbGetAll('adresy');
+    const mine=adr.filter(a=>a.id_klienta===S.klId);
+    const qL=norm(q);
+    const m=mine.filter(a=>norm(a.miasto).includes(qL)||norm(a.nazwa_skrocona).includes(qL));
+    _acCache.adr=m;
+    html=m.slice(0,6).map(a=>`<div class="aci" onclick="acPickAdr(${a.id})">${esc(a.nazwa_skrocona)} <span style="color:var(--mut);font-size:12px">· ${esc(a.miasto)}</span></div>`).join('');
+    if(!html)html=`<div class="aci new" onclick="closeAc('ac-adr')">+ Nowy adres</div>`;
+  }
+  drop.innerHTML=html;
+  drop.classList.toggle('open',html.length>0&&q.length>0);
+}
+function acPickKl(id,name){S.klId=id;S.klName=name;document.getElementById('inp-kl').value=name;closeAc('ac-kl');}
+function acPickAdr(id){
+  const a=(_acCache.adr||[]).find(x=>x.id===id);
+  if(a){S.adrId=id;S.adrName=a.nazwa_skrocona;document.getElementById('inp-mia').value=a.miasto;document.getElementById('inp-askr').value=a.nazwa_skrocona;closeAc('ac-adr');}
+}
+async function acNewKl(){
+  const name=document.getElementById('inp-kl').value.trim().toUpperCase();
+  if(!name)return;
+  S.klId=await dbAdd('klienci',{nazwa_skrocona:name});S.klName=name;
+  closeAc('ac-kl');
+}
+function closeAc(id){document.getElementById(id).classList.remove('open');}
+document.addEventListener('click',e=>{if(!e.target.closest('.acw'))document.querySelectorAll('.acd').forEach(d=>d.classList.remove('open'));});
+
+// ══ KLIENT ══
+function noweZlecenie(){
+  S.zlecId=null;S.klId=null;S.klName='';
+  navStack.push(renderMain);
+  document.getElementById('inp-kl').value='';closeAc('ac-kl');
+  showScreen('s-klient',{title:'Nowe zlecenie',back:true});
+  setTimeout(()=>document.getElementById('inp-kl').focus(),100);
+}
+async function selectKlient(){
+  const name=document.getElementById('inp-kl').value.trim().toUpperCase();
+  if(!name){toast('Podaj nazwę klienta','err');return;}
+  if(!S.klId){
+    const kl=await dbGetAll('klienci');
+    const f=kl.find(k=>k.nazwa_skrocona===name);
+    if(f){S.klId=f.id;S.klName=f.nazwa_skrocona;}
+    else{S.klId=await dbAdd('klienci',{nazwa_skrocona:name});S.klName=name;}
+  }
+  if(!S.zlecId)S.zlecId=await dbAdd('zlecenia',{id_klienta:S.klId,klient_nazwa:S.klName,status:'open',data_utworzenia:today()});
+  goAdres();
+}
+
+// ══ ADRES ══
+function goAdres(){
+  S.adrId=null;S.adrName='';
+  document.getElementById('inp-mia').value='';document.getElementById('inp-askr').value='';closeAc('ac-adr');
+  navStack.push(()=>showScreen('s-klient',{title:'Nowe zlecenie',back:true}));
+  showScreen('s-adres',{title:S.klName,sub:'Adres wizyty',back:true});
+  setTimeout(()=>document.getElementById('inp-mia').focus(),100);
+}
+async function selectAdres(){
+  const miasto=document.getElementById('inp-mia').value.trim();
+  const skr=document.getElementById('inp-askr').value.trim();
+  if(!miasto){toast('Podaj miasto','err');return;}
+  if(!skr){toast('Podaj nazwę skróconą','err');return;}
+  if(!S.adrId){
+    const adr=await dbGetAll('adresy');
+    const f=adr.find(a=>a.id_klienta===S.klId&&norm(a.nazwa_skrocona)===norm(skr));
+    if(f){S.adrId=f.id;S.adrName=f.nazwa_skrocona;}
+    else{S.adrId=await dbAdd('adresy',{id_klienta:S.klId,miasto,nazwa_skrocona:skr});S.adrName=skr;}
+  }
+  S.wizId=await dbAdd('wizyty',{id_zlecenia:S.zlecId,id_adresu:S.adrId,adres_nazwa:S.adrName,adres_miasto:miasto,data_wizyty:today()});
+  goForm();
+}
+
+// ══ FORMULARZ — nowy przegląd ══
+function goForm(){
+  resetForm();
+  navStack.push(()=>openZlecenie(S.zlecId));
+  showScreen('s-form',{title:S.adrName,sub:S.klName,back:true});
+}
+
+// ══ FORMULARZ — edycja istniejącego przeglądu ══
+async function editPrzeglad(przId){
+  const p=await dbGet('przeglady',przId);
+  if(!p)return;
+  const w=await dbGet('wizyty',p.id_wizyty);
+  const z=await dbGet('zlecenia',w.id_zlecenia);
+  const zds=( await dbGetAll('zdjecia')).filter(x=>x.id_przegladu===przId);
+
+  S.editPrzId=przId;
+  S.wizId=p.id_wizyty;
+  S.adrName=w.adres_nazwa;
+  S.klName=z.klient_nazwa;
+  S.zlecId=w.id_zlecenia;
+
+  // Wczytaj zdjęcia z bazy do S.photos (tylko podgląd, bez .file)
+  S.photos=zds.map(z=>({name:z.name,dataUrl:z.dataUrl,file:{name:z.name},dbId:z.id}));
+
+  // Wczytaj uwagi klienta
+  let uk=[];
+  try{uk=JSON.parse(p.uwagi_klient||'[]');}catch(e){if(p.uwagi_klient)uk=[{tekst:p.uwagi_klient,waznosc:0}];}
+  S.uwagiK=uk;
+
+  // Wypełnij formularz
+  document.getElementById('f-fab').value=p.nr_fabryczny||'';
+  document.getElementById('f-dod').value=p.nr_dodatkowy||'';
+  document.getElementById('f-dwiz').value=p.data_wizyty||today();
+  document.getElementById('f-dprz').value=p.data_przegladu||'';
+  document.getElementById('f-us').value=p.uwagi_serwis||'';
+  document.getElementById('f-czyn').value=p.czynnosci_dodatkowe||'';
+  document.getElementById('f-cz').value=p.wymienione_czesci||'';
+  renderUwagi();
+  renderPhotos();
+
+  document.getElementById('edit-banner').style.display='';
+  document.getElementById('btn-zak-wiz').style.display='none';
+
+  navStack.push(()=>openZlecenie(S.zlecId));
+  showScreen('s-form',{title:S.adrName,sub:S.klName,back:true});
+}
+
+function resetForm(){
+  S.editPrzId=null;
+  ['f-fab','f-dod','f-dprz','f-us','f-czyn','f-cz'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  document.getElementById('f-dwiz').value=today();
+  document.getElementById('edit-banner').style.display='none';
+  document.getElementById('btn-zak-wiz').style.display='';
+  S.photos=[];S.uwagiK=[];
+  renderPhotos();renderUwagi();
+}
+
+async function zapiszUrz(){
+  const dp=document.getElementById('f-dprz').value;
+  if(!dp){toast('Podaj datę przeglądu','err');return;}
+  syncTeksty();
+  const nrF=document.getElementById('f-fab').value.trim();
+  const nrD=document.getElementById('f-dod').value.trim();
+  const przData={
+    id_wizyty:S.wizId,
+    nr_fabryczny:nrF,nr_dodatkowy:nrD,
+    data_wizyty:document.getElementById('f-dwiz').value,
+    data_przegladu:dp,
+    uwagi_serwis:document.getElementById('f-us').value.trim(),
+    uwagi_klient:JSON.stringify(S.uwagiK),
+    czynnosci_dodatkowe:document.getElementById('f-czyn').value.trim(),
+    wymienione_czesci:document.getElementById('f-cz').value.trim(),
+  };
+
+  let przId;
+  if(S.editPrzId){
+    // EDYCJA — nadpisz istniejący rekord
+    const existing=await dbGet('przeglady',S.editPrzId);
+    await dbPut('przeglady',{...existing,...przData});
+    przId=S.editPrzId;
+    // Usuń stare zdjęcia z bazy (zostaną zastąpione)
+    const oldZdj=(await dbGetAll('zdjecia')).filter(z=>z.id_przegladu===przId);
+    for(const z of oldZdj) await dbDel('zdjecia',z.id);
+  }else{
+    // NOWY — znajdź lub utwórz urządzenie
+    const urzAll=await dbGetAll('urzadzenia');
+    let urzId;
+    const f=urzAll.find(u=>u.id_adresu===S.adrId&&((nrF&&u.nr_fabryczny===nrF)||(nrD&&u.nr_dodatkowy===nrD)));
+    if(f)urzId=f.id;
+    else urzId=await dbAdd('urzadzenia',{id_adresu:S.adrId,nr_fabryczny:nrF,nr_dodatkowy:nrD});
+    przId=await dbAdd('przeglady',{...przData,id_urzadzenia:urzId});
+  }
+
+  // Zapisz zdjęcia
+  const pref=`urz_${nrF||nrD||przId}`;
+  for(let i=0;i<S.photos.length;i++){
+    const p=S.photos[i];
+    const ext=(p.file?.name||'foto.jpg').split('.').pop()||'jpg';
+    const name=`${pref}_foto${i+1}.${ext}`;
+    await dbAdd('zdjecia',{id_przegladu:przId,name,dataUrl:p.dataUrl});
+  }
+
+  if(S.editPrzId){
+    toast('Przegląd zaktualizowany ✓','ok');
+    S.editPrzId=null;
+    openZlecenie(S.zlecId);
+  }else{
+    toast('Urządzenie zapisane ✓','ok');
+    resetForm();
+  }
+}
+
+async function zakWizyte(){
+  const dp=document.getElementById('f-dprz').value;
+  const nrF=document.getElementById('f-fab').value.trim();
+  if(dp||nrF){
+    if(!dp){toast('Podaj datę przeglądu lub wyczyść formularz','err');return;}
+    await zapiszUrz();
+    if(S.editPrzId)return; // zapiszUrz już wrócił do zlecenia
+  }
+  openZlecenie(S.zlecId);
+}
+
+// ══ ZDJĘCIA ══
+function addPhotos(inp){
+  Array.from(inp.files).forEach(file=>{
+    const r=new FileReader();
+    r.onload=e=>{S.photos.push({name:file.name,dataUrl:e.target.result,file});renderPhotos();};
+    r.readAsDataURL(file);
+  });
+  inp.value='';
+}
+function removePhoto(i){S.photos.splice(i,1);renderPhotos();}
+function renderPhotos(){
+  document.getElementById('pgrid').innerHTML=S.photos.map((p,i)=>`<div class="thumb"><img src="${p.dataUrl}" loading="lazy"><button class="tdel" onclick="removePhoto(${i})">✕</button></div>`).join('');
+  document.getElementById('pcnt').textContent=S.photos.length?`${S.photos.length} zdjęcie${S.photos.length>1?(S.photos.length<5?'a':''):''}` :'';
+}
+
+// ══ WIDOK ZLECENIA ══
+async function openZlecenie(id){
+  navStack.length=0;navStack.push(renderMain);
+  const z=await dbGet('zlecenia',id);
+  S.zlecId=id;S.klId=z.id_klienta;S.klName=z.klient_nazwa;
+  const isOpen=z.status==='open';
+  showScreen('s-zlec',{title:z.klient_nazwa,sub:isOpen?'otwarte':'zamknięte',back:true});
+
+  // Przyciski dolne zależne od statusu
+  const btnsEl=document.getElementById('zlec-btns');
+  if(isOpen){
+    btnsEl.innerHTML=`
+      <button class="btn btn-o" onclick="startNowaWizyta()">+ Rozpocznij wizytę</button>
+      <button class="btn btn-s" onclick="zamknijZlecenie()">✓ Zamknij i eksportuj ZIP</button>`;
+  }else{
+    btnsEl.innerHTML=`
+      <button class="btn btn-w" onclick="reopenZlecenie(${id})">🔓 Wznów zlecenie</button>
+      <button class="btn btn-s" onclick="eksportZlecenie(${id})">⬇ Eksportuj ZIP ponownie</button>`;
+  }
+  await renderWizyty(id);
+}
+
+async function reopenZlecenie(id){
+  if(!confirm('Wznowić to zlecenie?'))return;
+  const z=await dbGet('zlecenia',id);
+  await dbPut('zlecenia',{...z,status:'open'});
+  openZlecenie(id);
+}
+
+async function renderWizyty(zid){
+  const ws=(await dbGetAll('wizyty')).filter(w=>w.id_zlecenia===zid);
+  const ps=await dbGetAll('przeglady');
+  const zs=await dbGetAll('zdjecia');
+  const el=document.getElementById('zlec-wizyty');
+  if(!ws.length){el.innerHTML=`<div class="empty"><div class="ei">🏥</div><div class="et">Brak wizyt.<br>Rozpocznij pierwszą wizytę.</div></div>`;return;}
+  let h='';
+  for(const w of ws.sort((a,b)=>a.id-b.id)){
+    const pw=ps.filter(p=>p.id_wizyty===w.id);
+    const zc=pw.reduce((n,p)=>n+zs.filter(z=>z.id_przegladu===p.id).length,0);
+    h+=`<div class="wi">
+      <div class="wh">
+        <div class="wh-click" onclick="togW(${w.id})">
+          <div class="wt">${esc(w.adres_nazwa)}</div>
+          <div class="wm">${esc(w.adres_miasto)} · ${w.data_wizyty} · ${pw.length} urządz.${zc?` · ${zc}📷`:''}</div>
+        </div>
+        <button class="del-icon" onclick="deleteWizyta(${w.id},'${escA(w.adres_nazwa)}')" title="Usuń wizytę">🗑</button>
+        <span id="chev-${w.id}" style="color:var(--mut);cursor:pointer" onclick="togW(${w.id})">▾</span>
+      </div>
+      <div class="wb" id="wb-${w.id}">
+        ${pw.map((p,i)=>{
+          let uk=[];try{uk=JSON.parse(p.uwagi_klient||'[]');}catch(e){if(p.uwagi_klient)uk=[{tekst:p.uwagi_klient,waznosc:0}];}
+          const dots=uk.filter(u=>u.waznosc>0).map(u=>`<span class="wd wd${u.waznosc}"></span>`).join('');
+          const zw=zs.filter(z=>z.id_przegladu===p.id).length;
+          return `<div class="um">
+            <div class="um-row">
+              <span class="un">#${i+1}</span>
+              <span style="flex:1;font-size:13px">${esc(p.nr_fabryczny||p.nr_dodatkowy||'—')} · ${p.data_przegladu}</span>
+              ${dots}${zw?`<span class="uz">${zw}📷</span>`:''}
+            </div>
+            ${p.czynnosci_dodatkowe?`<div style="font-size:12px;color:var(--mut);margin-top:4px">${esc(p.czynnosci_dodatkowe)}</div>`:''}
+            <div class="um-actions">
+              <button class="um-btn um-btn-edit" onclick="editPrzeglad(${p.id})">✏️ Edytuj</button>
+              <button class="um-btn um-btn-del" onclick="deletePrzeglad(${p.id},'${esc(p.nr_fabryczny||p.nr_dodatkowy||String(p.id))}')">🗑 Usuń</button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+  el.innerHTML=h;
+}
+
+function togW(id){
+  const b=document.getElementById('wb-'+id);
+  const c=document.getElementById('chev-'+id);
+  if(!b)return;
+  const o=b.classList.toggle('open');
+  c.textContent=o?'▴':'▾';
+}
+
+function startNowaWizyta(){
+  S.wizId=null;S.adrId=null;S.adrName='';
+  document.getElementById('inp-mia').value='';document.getElementById('inp-askr').value='';closeAc('ac-adr');
+  navStack.push(()=>openZlecenie(S.zlecId));
+  showScreen('s-adres',{title:S.klName,sub:'Nowa wizyta',back:true});
+  setTimeout(()=>document.getElementById('inp-mia').focus(),100);
+}
+
+// ══ KASOWANIE ══
+async function deleteZlecenie(id, nazwa){
+  if(!confirm(`Usunąć zlecenie "${nazwa}" wraz ze wszystkimi wizytami, przeglądami i zdjęciami?\n\nTej operacji nie można cofnąć.`))return;
+  const ws=(await dbGetAll('wizyty')).filter(w=>w.id_zlecenia===id);
+  for(const w of ws) await _deleteWizytaCascade(w.id);
+  await dbDel('zlecenia',id);
+  toast('Zlecenie usunięte','info');
+  renderMain();
+}
+
+async function deleteWizyta(id, nazwa){
+  if(!confirm(`Usunąć wizytę "${nazwa}" wraz ze wszystkimi przeglądami i zdjęciami?\n\nTej operacji nie można cofnąć.`))return;
+  await _deleteWizytaCascade(id);
+  toast('Wizyta usunięta','info');
+  renderWizyty(S.zlecId);
+}
+
+async function deletePrzeglad(id, nr){
+  if(!confirm(`Usunąć przegląd urządzenia "${nr}"?\n\nTej operacji nie można cofnąć.`))return;
+  await _deletePrzegladCascade(id);
+  toast('Przegląd usunięty','info');
+  renderWizyty(S.zlecId);
+}
+
+async function _deleteWizytaCascade(wizId){
+  const ps=(await dbGetAll('przeglady')).filter(p=>p.id_wizyty===wizId);
+  for(const p of ps) await _deletePrzegladCascade(p.id);
+  await dbDel('wizyty',wizId);
+}
+
+async function _deletePrzegladCascade(przId){
+  const zs=(await dbGetAll('zdjecia')).filter(z=>z.id_przegladu===przId);
+  for(const z of zs) await dbDel('zdjecia',z.id);
+  await dbDel('przeglady',przId);
+}
+
+// ══ EKSPORT ZIP (zamknięcie zlecenia) ══
+async function zamknijZlecenie(){
+  if(!confirm(`Zamknąć zlecenie ${S.klName} i pobrać ZIP?`))return;
+  const zlec=await dbGet('zlecenia',S.zlecId);
+  await _eksportZip(zlec);
+  await dbPut('zlecenia',{...zlec,status:'closed'});
+  await renderMain();
+}
+
+async function eksportZlecenie(id){
+  const zlec=await dbGet('zlecenia',id);
+  await _eksportZip(zlec);
+}
+
+async function _eksportZip(zlec){
+  const ws=(await dbGetAll('wizyty')).filter(w=>w.id_zlecenia===zlec.id);
+  const ps=await dbGetAll('przeglady');
+  const zs=await dbGetAll('zdjecia');
+  const adresy=await dbGetAll('adresy');
+  const urzAll=await dbGetAll('urzadzenia');
+  showProg('Przygotowuję dane…',10);
+  const wids=ws.map(w=>w.id);
+  const przZl=ps.filter(p=>wids.includes(p.id_wizyty));
+  const wazStr=n=>n?'★'.repeat(n):'';
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(ws.map(w=>({
+    klient:zlec.klient_nazwa,adres:w.adres_nazwa,miasto:w.adres_miasto,data_wizyty:w.data_wizyty,
+    urządzeń:przZl.filter(p=>p.id_wizyty===w.id).length,
+  }))),'WIZYTY');
+  const przRows=[];
+  for(const p of przZl){
+    const w=ws.find(x=>x.id===p.id_wizyty)||{};
+    let uk=[];try{uk=JSON.parse(p.uwagi_klient||'[]');}catch(e){if(p.uwagi_klient)uk=[{tekst:p.uwagi_klient,waznosc:0}];}
+    const base={klient:zlec.klient_nazwa,adres:w.adres_nazwa,miasto:w.adres_miasto,nr_fabryczny:p.nr_fabryczny,nr_dodatkowy:p.nr_dodatkowy,data_wizyty:p.data_wizyty,data_przegladu:p.data_przegladu,rok:(p.data_przegladu||'').slice(0,4),uwagi_serwis:p.uwagi_serwis,czynnosci_dodatkowe:p.czynnosci_dodatkowe,wymienione_czesci:p.wymienione_czesci,zdjecia:zs.filter(z=>z.id_przegladu===p.id).map(z=>z.name).join(', ')};
+    if(uk.length)uk.forEach((u,i)=>przRows.push({...base,uwaga_nr:i+1,uwaga_klient:u.tekst,waznosc:wazStr(u.waznosc)}));
+    else przRows.push({...base,uwaga_nr:'',uwaga_klient:'',waznosc:''});
+  }
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(przRows),'PRZEGLADY');
+  const adrIds=ws.map(w=>w.id_adresu);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(urzAll.filter(u=>adrIds.includes(u.id_adresu)).map(u=>{const a=adresy.find(x=>x.id===u.id_adresu)||{};return{klient:zlec.klient_nazwa,adres:a.nazwa_skrocona,miasto:a.miasto,nr_fabryczny:u.nr_fabryczny,nr_dodatkowy:u.nr_dodatkowy};})),'URZADZENIA');
+  const xlsxBin=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  showProg('Pakuję ZIP…',35);
+  const zip=new JSZip();
+  zip.file('dane.xlsx',xlsxBin);
+  const totalZ=przZl.reduce((n,p)=>n+zs.filter(z=>z.id_przegladu===p.id).length,0);
+  if(totalZ){
+    const folder=zip.folder('zdjecia');
+    let done=0;
+    for(const p of przZl){
+      for(const z of zs.filter(x=>x.id_przegladu===p.id)){
+        const blob=await(await fetch(z.dataUrl)).blob();
+        folder.file(z.name,blob);done++;
+        showProg(`Zdjęcie ${done}/${totalZ}…`,35+Math.round(done/totalZ*55));
+      }
+    }
+  }
+  showProg('Generuję plik…',95);
+  const zipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
+  dlBlob(zipBlob,`${today()}_${zlec.klient_nazwa.replace(/[^a-zA-Z0-9_]/g,'_')}.zip`);
+  hideProg();
+  toast('Pobrano ZIP','ok');
+}
+
+// ══ EKSPORT / IMPORT BAZY ══
+async function eksportBaze(){
+  showProg('Eksportuję bazę…',20);
+  const data={};
+  for(const s of STORES){data[s]=await dbGetAll(s);showProg('Eksportuję…',20+STORES.indexOf(s)*10);}
+  dlBlob(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),`baza_${today()}.json`);
+  hideProg();toast('Baza wyeksportowana','ok');
+}
+async function importBaze(inp){
+  const file=inp.files[0];if(!file)return;inp.value='';
+  showProg('Wczytuję plik…',10);
+  let data;try{data=JSON.parse(await file.text());}catch(e){hideProg();toast('Błąd pliku JSON','err');return;}
+  showProg('Łączę dane…',20);
+  const klMap={},adrMap={},urzMap={},zlecMap={},wizMap={},przMap={};
+  const klLocal=await dbGetAll('klienci');
+  for(const k of (data.klienci||[])){const f=klLocal.find(x=>x.nazwa_skrocona===k.nazwa_skrocona);klMap[k.id]=f?f.id:(await dbAdd('klienci',{nazwa_skrocona:k.nazwa_skrocona}));}
+  showProg('Adresy…',35);
+  const adrLocal=await dbGetAll('adresy');
+  for(const a of (data.adresy||[])){const klId=klMap[a.id_klienta];if(!klId)continue;const f=adrLocal.find(x=>x.id_klienta===klId&&norm(x.nazwa_skrocona)===norm(a.nazwa_skrocona));adrMap[a.id]=f?f.id:(await dbAdd('adresy',{id_klienta:klId,miasto:a.miasto,nazwa_skrocona:a.nazwa_skrocona}));}
+  showProg('Urządzenia…',48);
+  const urzLocal=await dbGetAll('urzadzenia');
+  for(const u of (data.urzadzenia||[])){const adrId=adrMap[u.id_adresu];if(!adrId)continue;const f=urzLocal.find(x=>x.id_adresu===adrId&&((u.nr_fabryczny&&x.nr_fabryczny===u.nr_fabryczny)||(u.nr_dodatkowy&&x.nr_dodatkowy===u.nr_dodatkowy)));urzMap[u.id]=f?f.id:(await dbAdd('urzadzenia',{id_adresu:adrId,nr_fabryczny:u.nr_fabryczny,nr_dodatkowy:u.nr_dodatkowy}));}
+  showProg('Zlecenia…',60);
+  const zlecLocal=await dbGetAll('zlecenia');
+  for(const z of (data.zlecenia||[])){const klId=klMap[z.id_klienta];if(!klId)continue;const f=zlecLocal.find(x=>x.klient_nazwa===z.klient_nazwa&&x.data_utworzenia===z.data_utworzenia);zlecMap[z.id]=f?f.id:(await dbAdd('zlecenia',{id_klienta:klId,klient_nazwa:z.klient_nazwa,status:z.status,data_utworzenia:z.data_utworzenia}));}
+  showProg('Wizyty…',72);
+  const wizLocal=await dbGetAll('wizyty');
+  for(const w of (data.wizyty||[])){const zlecId=zlecMap[w.id_zlecenia];if(!zlecId)continue;const adrId=adrMap[w.id_adresu]||null;const f=wizLocal.find(x=>x.id_zlecenia===zlecId&&x.adres_nazwa===w.adres_nazwa&&x.data_wizyty===w.data_wizyty);wizMap[w.id]=f?f.id:(await dbAdd('wizyty',{id_zlecenia:zlecId,id_adresu:adrId,adres_nazwa:w.adres_nazwa,adres_miasto:w.adres_miasto,data_wizyty:w.data_wizyty}));}
+  showProg('Przeglądy…',84);
+  const przLocal=await dbGetAll('przeglady');
+  for(const p of (data.przeglady||[])){const wizId=wizMap[p.id_wizyty];if(!wizId)continue;const urzId=urzMap[p.id_urzadzenia]||null;const f=przLocal.find(x=>x.id_wizyty===wizId&&x.nr_fabryczny===p.nr_fabryczny&&x.data_przegladu===p.data_przegladu);if(!f){przMap[p.id]=await dbAdd('przeglady',{id_wizyty:wizId,id_urzadzenia:urzId,nr_fabryczny:p.nr_fabryczny,nr_dodatkowy:p.nr_dodatkowy,data_wizyty:p.data_wizyty,data_przegladu:p.data_przegladu,uwagi_serwis:p.uwagi_serwis,uwagi_klient:p.uwagi_klient,czynnosci_dodatkowe:p.czynnosci_dodatkowe,wymienione_czesci:p.wymienione_czesci});}else przMap[p.id]=f.id;}
+  showProg('Zdjęcia…',93);
+  const zdLocal=await dbGetAll('zdjecia');
+  for(const z of (data.zdjecia||[])){const przId=przMap[z.id_przegladu];if(!przId)continue;if(!zdLocal.find(x=>x.id_przegladu===przId&&x.name===z.name))await dbAdd('zdjecia',{id_przegladu:przId,name:z.name,dataUrl:z.dataUrl});}
+  hideProg();
+  toast(`Import OK · ${Object.keys(klMap).length} kl. · ${Object.keys(przMap).length} prz.`,'info');
+  renderMain();
+}
+
+// ══ HELPERS ══
+function today(){return new Date().toISOString().slice(0,10);}
+function norm(s){return(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escA(s){return esc(s).replace(/'/g,'&#39;');}
+function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=Object.assign(document.createElement('a'),{href:u,download:name});document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u);}
+function showProg(msg,pct){document.getElementById('prog').classList.add('show');document.getElementById('pm').textContent=msg;document.getElementById('pf').style.width=pct+'%';}
+function hideProg(){document.getElementById('prog').classList.remove('show');}
+let _tt;
+function toast(msg,type){const e=document.getElementById('toast');e.textContent=msg;e.className='show '+(type||'');clearTimeout(_tt);_tt=setTimeout(()=>e.className='',3000);}
+
+openDB().then(renderMain).catch(e=>{
+  document.getElementById('s-main').innerHTML=`<div class="empty"><div class="ei">⚠️</div><div class="et">Błąd bazy:<br>${e.message}</div></div>`;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s-main').classList.add('active');
+});
+
+// Service Worker
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
