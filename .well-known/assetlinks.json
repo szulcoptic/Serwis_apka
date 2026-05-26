@@ -1,1 +1,8 @@
-
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.szulcoptic.twa",
+        "sha256_cert_fingerprints": ["AE:DC:9C:EB:AF:AA:4A:0F:1A:68:84:64:7D:26:A8:8E:5E:D0:88:02:CD:CD:7E:87:B3:29:DF:81:14:A8:E8:E2"]
+      }
+    }]
